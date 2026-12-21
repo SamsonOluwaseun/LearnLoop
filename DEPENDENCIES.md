@@ -10,6 +10,6 @@ LearnLoop's learning has no runtime code dependencies. The Star Runners game inc
 | Reading voices | Not bundled | Installed Windows voices | Used through `chrome.tts`. |
 | three.js r170 | `extension/games/star-runners/three.min.js` | MIT | 3D drawing for Star Runners. Copyright 2010-2024 Three.js Authors. |
 | MediaPipe Tasks Vision 0.10.14 | `extension/games/star-runners/vendor/mediapipe/` | Apache-2.0 | Body tracking for Star Runners, from the `@mediapipe/tasks-vision` npm package. SIMD build only. |
-| MediaPipe Pose Landmarker lite model | `extension/games/star-runners/vendor/mediapipe/pose_landmarker_lite.task` | Apache-2.0 | Added with `scripts/fetch-pose-model.sh`. Google's published model, unchanged. |
+| MediaPipe Pose Landmarker lite model | `extension/games/star-runners/vendor/mediapipe/pose_landmarker_lite.task` | Apache-2.0 | Google's published model, unchanged (SHA-256 in the folder's README). |
 
 Development only (not shipped): Node.js test runner, Python Playwright for the end-to-end test, ffmpeg-generated test clip `tests/e2e/clip.webm` (synthetic test pattern).

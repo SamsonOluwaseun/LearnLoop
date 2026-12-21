@@ -8,11 +8,10 @@ Added
 - `tests/e2e/run_game.py`: 17 browser checks for the game and its LearnLoop links.
 
 Changed
-- The game's body tracking (MediaPipe) and 3D drawing (three.js) are packed inside the extension instead of being downloaded, so the camera picture never leaves the laptop and the Chrome Web Store's rule against remote code is met. This adds about 11 MB to the extension, or about 16 MB once the pose model is added.
+- The game's body tracking (MediaPipe) and 3D drawing (three.js) are packed inside the extension instead of being downloaded, so the camera picture never leaves the laptop and the Chrome Web Store's rule against remote code is met. This adds about 16 MB to the extension, including Google's pose model (5.8 MB, Apache-2.0).
 - The manifest allows WebAssembly on LearnLoop's own pages (`'wasm-unsafe-eval'`), which the body tracking needs. No new permissions.
 
 Still to do before release
-- Add the pose model file with `bash scripts/fetch-pose-model.sh`. Until then the game works with the keyboard only and says the body tracking file is missing.
 - Try camera play with the children and on the 4 GB laptop (see docs/MANUAL-CHECKS.md, checks 34 to 40).
 
 ## 1.2.0 (9 October 2026)
