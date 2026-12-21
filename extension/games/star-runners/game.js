@@ -325,11 +325,12 @@ function drawPort(p,now){
 const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
 /* ---------- menus ---------- */
-const PANELS=['home','edit','shop','tour','next','done','awards','off'];let panel='home';
+const PANELS=['home','edit','shop','tour','next','done','awards','off','move','stretch','mvDone'];let panel='home';
 function show(id){panel=id;ports=[];for(const p of PANELS)$(p).classList.toggle('on',p===id);$('exit').style.display=id?'none':'block';if(id)$(id).scrollTop=0}
 function faceCard(p,sel,click){const d=mk('div','pl'),b=mk('button','face'),c=mk('canvas');b.append(c,mk('span','nm',nameOf(p)),mk('span','st','★ '+p.stars));b.setAttribute('aria-pressed',!!sel);b.onclick=click;d.append(b);port(c,look(p),{wave:sel});return d}
 function home(){
-  mode='menu';stopCamera();useCam=false;try{speechSynthesis.cancel()}catch(e){}show('home');players=[];clearItems();bits=[];
+  mode='menu';stopCamera();useCam=false;try{speechSynthesis.cancel()}catch(e){}players=[];clearItems();bits=[];
+  if(mv)return moveHome();show('home');
   const R=$('roster');R.textContent='';
   for(const p of save.players){const on=save.pick.includes(p.id),d=faceCard(p,on,()=>{save.pick=on?save.pick.filter(i=>i!==p.id):[...save.pick,p.id].slice(-2);store();home()});
     const e=mk('button','ed',p.stars>=CFG.price?'Change ★ Shop':'Change');e.setAttribute('aria-label','Change '+nameOf(p));e.onclick=()=>edit(p);d.append(e);R.append(d)}
@@ -438,6 +439,7 @@ function step(dt,now){
         if(good||safe){it.res[i]=good?'ok':'smash';if(good){p.s.clear++;if(it.type==='low')p.hop=now;if(it.type==='bar')p.squash=now;if(it.type!=='block')gain(p,3,now)}else burst(p,'#ffffff',14)}
         else if(tth<-.18){it.res[i]=away?'skip':'bump';if(!away){p.wob=now;tone(210,.3,'sine',.2,0,120)}}}}}
   items=items.filter(it=>{if(it.z<-.2){scene.remove(it.mesh);return false}return true});
+  if(mv&&useCam&&players[0]){const m=players[0].m;if(now-m.seen<.6&&(m.cadence>=.5||now-m.lastJump<1||now-m.lastDuck<1)){mvMoving+=dt;if(mvMoving-mvSent>=20)moveSend()}}
   for(const p of players){p.x+=(p.m.lane-p.x)*Math.min(1,dt*10);p.s.steps=p.m.steps;p.s.jumps=p.m.jumps;p.s.ducks=p.m.ducks;const every=p.who.level==='adult'?24:14;if(p.m.steps-p.stepped>=every){p.stepped+=every;power(p,1,now)}}
   if(timeLeft<=0)finish()}
 function resultCard(p){const w=p.who,d=mk('div','res'),c=mk('canvas');d.style.setProperty('--k',w.color);d.append(c,mk('span','nm',nameOf(w)),mk('span','n','★ '+p.s.stars));
@@ -446,6 +448,7 @@ function resultCard(p){const w=p.who,d=mk('div','res'),c=mk('canvas');d.style.se
   if(full){const s=mk('button','','🎁 Choose a present');s.onclick=()=>shop(w,()=>reDone());d.append(s)}else d.append(mk('span','',`🎁 ${plural(CFG.price-w.stars,'star')} to go`));port(c,look(w),{cheer:1});return d}
 let lastDone=null;
 function finish(){mode='done';idleOn=true;idleD=dist;doneAt=performance.now();for(const p of players){p.who.stars+=p.s.stars;addSteps(p.who,p.s.steps)}clearItems();dropChars();if(heat.tour)tourAdd();store();lastDone=players;reDone();confetti();fanfare();
+  if(mv)return moveAfterRace();
   say('Well done! '+players.map(p=>`${p.name}, you got ${plural(p.s.stars,'star')}.`+(p.who.stars>=CFG.price?' You can choose a present!':'')).join(' '))}
 function reDone(){show('done');mode='done';$('dTitle').textContent='Well done!';const R=$('dRes');R.textContent='';lastDone.forEach(p=>R.append(resultCard(p)));$('dGo').textContent=heat.tour?'Next':'Play again';$('dAgain').textContent=useCam&&!heat.tour?'Hands up to play again':'';$('dMsg').textContent='';readyHold=0}
 function goAgain(){initAudio();if(heat.tour)return nextUp();toReady(lastDone.map(p=>p.who.id))}
@@ -523,10 +526,10 @@ function frame(ms){
   requestAnimationFrame(frame)}
 let idleOn=false;
 /* ---------- buttons ---------- */
-async function withCam(btn,err,then){initAudio();$(err).textContent='';const b=$(btn),t=b.textContent;b.disabled=true;b.textContent='Getting ready';
+async function withCam(btn,err,then,fail){initAudio();$(err).textContent='';const b=$(btn),t=b.textContent;b.disabled=true;b.textContent='Getting ready';
   try{await startCamera();useCam=true;then()}
   catch(e){console.error(e);stopCamera();$(err).textContent=e.message==='nomodel'?'The body tracking file is missing from this copy of LearnLoop. Play with the keyboard for now.':e.message==='net'?'The body tracking could not start. Close other tabs and try again, or play with the keyboard.':e.name==='NotAllowedError'?'The camera is blocked. Allow it from the icon beside the address bar, then try again.':e.name==='NotReadableError'?'Another app is using the camera. Close Teams or Zoom, then try again.':'No camera was found. Plug one in, or open this page in Chrome or Edge.'}
-  b.disabled=false;b.textContent=t}
+  b.disabled=false;b.textContent=t;if(!useCam&&fail)fail()}
 const heatOpt=()=>({tour:true,seed:save.tour.seed});
 $('play').onclick=()=>withCam('play','err',()=>toReady(save.pick));$('keys').onclick=()=>{initAudio();useCam=false;toReady(save.pick)};
 $('xmas').onclick=()=>{save.xmas=!save.xmas;store();clearWorld();idleOn=false;home()};$('music').onclick=()=>{save.music=!save.music;store();home()};
@@ -539,8 +542,35 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&['ready','count','play'].inc
   const t=performance.now()/1000,k=e.key.toLowerCase(),A=['arrowleft','arrowright','arrowup','arrowdown'],Z=['a','d','w','s'],P=A.includes(k)?0:Z.includes(k)?1:-1;if(P<0||!players[P])return;e.preventDefault();const q=(P?Z:A).indexOf(k),m=players[P].m;
   if(q<2){if(lanes())m.lane=Math.max(-1,Math.min(1,m.lane+(q?1:-1)))}else if(q===2)m.doJump(t);else{m.lastDuck=t;m.ducks++}});
 addEventListener('resize',()=>resize());
-/* LearnLoop: a parent can turn Star Runners off in parent settings */
-try{chrome.runtime.sendMessage({type:'status'}).then(st=>{if(st&&st.games&&st.games.starRunners===false){show('off')}}).catch(()=>{})}catch(e){}
+/* ---------- LearnLoop: parent switch and move breaks ---------- */
+// A move break follows learning when a parent has turned it on. It ends when the child has moved for the goal time,
+// at the time limit, or after a short stretch if the camera cannot be used. Keyboard play never counts as moving.
+let mv=null,mvMoving=0,mvSent=0,mvEndsAt=0,mvPid=null,mvBusy=false;
+const ll=m=>{try{return chrome.runtime.sendMessage(m).catch(()=>null)}catch(e){return Promise.resolve(null)}};
+const mins=s=>{const k=Math.max(1,Math.ceil(s/60));return plural(k,'minute')};
+function moveSend(){const d=mvMoving-mvSent;if(d<1)return Promise.resolve(null);mvSent=mvMoving;return ll({type:'moveProgress',sec:Math.round(d)}).then(r=>{if(r&&r.info)mv.info=r.info;if(r&&r.done)mv.done=true;if(r&&r.saved)mv.saved=r.saved;return r})}
+const mvLeft=()=>mvEndsAt-performance.now()/1000;
+function moveHome(){show('move');const I=mv.info,need=Math.max(0,I.goalSec-I.movingSec);$('mvTitle').textContent=I.movingSec?`Keep going, ${mv.child.name}!`:`Time to move, ${mv.child.name}!`;
+  $('mvBar').style.width=Math.min(100,I.movingSec/I.goalSec*100)+'%';$('mvInfo').textContent=`Move for ${mins(need)} to finish your move break.`;$('mvErr').textContent='';
+  if(mvLeft()<=0)return moveEnd('time_limit')}
+async function moveAfterRace(){await moveSend();if(mv.done)return moveDone('goal');if(mvLeft()<=0)return moveEnd('time_limit');
+  const need=Math.max(0,mv.info.goalSec-mv.info.movingSec);$('dMsg').textContent=`${mins(need)} more moving to finish your move break.`;$('dAgain').textContent='Hands up to play again';$('dGo').textContent='Play again';
+  say(`Well done! ${mins(need)} more moving, then back to your video.`)}
+async function moveEnd(reason){if(mvBusy)return;mvBusy=true;await moveSend();const r=await ll({type:'moveFinish',reason});if(r&&r.saved)mv.saved=r.saved;moveDone(reason)}
+function moveDone(reason){mode='menu';dropChars();players=[];stopCamera();useCam=false;show('mvDone');
+  $('mvdTitle').textContent=reason==='goal'?`Brilliant moving, ${mv.child.name}!`:`Well done, ${mv.child.name}!`;
+  $('mvdMsg').textContent=reason==='goal'?`You moved for ${mins(mv.info.goalSec)}. Your video is ready.`:'Move break finished. Your video is ready.';
+  if(reason==='goal'){confetti();fanfare()}say($('mvdTitle').textContent+' Your video is ready.')}
+function moveBack(){const s=mv&&mv.saved;if(s&&s.url){const u=new URL(s.url);if(s.pos)u.searchParams.set('t',s.pos+'s');location.href=u.toString()}else location.href='https://www.youtube.com/'}
+function moveStretch(){show('stretch');const moves=['Jump on the spot!','Touch your toes!','Stretch up high!','Wiggle your arms!','Run on the spot!','Big star jumps!'];let t=60,i=0;
+  const tick=()=>{if(t%10===0){$('stDo').textContent=moves[i%moves.length];say(moves[i++%moves.length])}$('stLeft').textContent=plural(t,'second')+' to go';if(--t<0)return moveEnd('no_camera');setTimeout(tick,1000)};tick()}
+function movePlayer(){const c=mv.child;let p=save.players.find(q=>q.lp===c.id)||save.players.find(q=>!q.lp&&q.name.toLowerCase()===c.name.toLowerCase());
+  if(!p){p=newP(c.little?'g1':'b1',c.little?'little':'big',COLOURS[save.players.length%8][1]);p.name=c.name.slice(0,12);save.players.push(p)}p.lp=c.id;store();return p.id}
+$('mvGo').onclick=()=>withCam('mvGo','mvErr',()=>toReady([mvPid]),()=>setTimeout(moveStretch,2500));
+$('mvBack').onclick=moveBack;
+ll({type:'status'}).then(st=>{if(st&&st.games&&st.games.starRunners!==true){show('off');return}
+  return ll({type:'moveStart'}).then(r=>{if(!r||!r.active)return;mv=r;mvEndsAt=performance.now()/1000+Math.max(0,r.info.maxSec-r.info.elapsedSec);mvPid=movePlayer();home();say(`Time to move, ${r.child.name}! Step back so the camera can see you.`)})});
+setInterval(()=>{if(mv&&!mvBusy&&mvLeft()<=0&&!['ready','count','play'].includes(mode)&&panel!=='stretch')moveEnd('time_limit')},2000);
 try{init3D($('w'));shadow=new T3.Mesh(SHG,SHM);shadow.frustumCulled=false;aura=new T3.Mesh(new T3.SphereGeometry(1.35,20,14),new T3.MeshBasicMaterial({color:'#7df3ff',transparent:true,opacity:.3,depthWrite:false}));scene.add(shadow,aura);resize();home();requestAnimationFrame(frame)}
 catch(e){console.error(e);$('err').textContent='This browser cannot show 3D. Open the page in an up to date Chrome or Edge.'}
 

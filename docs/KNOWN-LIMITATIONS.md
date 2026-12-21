@@ -54,3 +54,5 @@ Please read these before relying on LearnLoop.
 - The game counts steps from knee movement. Counts are for fun and are not a fitness measurement.
 - The game's players are separate from LearnLoop's child profiles, and its stars do not affect learning or video time.
 - It is not in the Android app.
+- Move breaks use the laptop's clock to enforce the time limit in the background. Changing the clock during a move break can end it early or late. The game page also counts down with its own steady clock.
+- The moving goal counts time when the camera sees running on the spot, a jump or a duck in the last second. Real children have not tested this yet, so the goal may feel too easy or too hard.

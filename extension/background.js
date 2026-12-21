@@ -34,7 +34,7 @@ async function syncBlocking(db) {
   const child = db.children.find(c => c.id === db.activeChildId);
   const r = child && db.runtime[child.id];
   const paused = Date.now() < (db.monitoringPausedUntil || 0);
-  const on = !!(r && !paused && ['learning', 'break', 'rest'].includes(r.state));
+  const on = !!(r && !paused && ['learning', 'break', 'rest', 'move'].includes(r.state));
   await setBlocking(on);
   return on;
 }
@@ -125,7 +125,7 @@ async function handle(msg, sender) {
       return { configured: !!db.parent && db.children.length > 0, child, runtime: r,
         children: db.children.map(c => ({ id: c.id, name: c.name })), paused: now < (db.monitoringPausedUntil || 0),
         revision: child ? (db.revision[child.id] || { maths: [], english: [], reasoning: [] }) : null, lastBeat: db.lastBeat || null,
-        games: { starRunners: !(db.games && db.games.starRunners === false) } };
+        games: { starRunners: !!(db.games && db.games.starRunners === true) } };
     }
     case 'chooseChild': {
       return withDb(async db => {
@@ -196,7 +196,7 @@ async function handle(msg, sender) {
         const subject = r.session ? r.session.subject : (r.subject || 'maths');
         C.ensureChildModel(child, C.dayKey(now));
         return { child, runtime: r, subject, plan: C.planSession(db, child, subject, now), revision: (db.revision[child.id] || {})[subject] || [],
-          gamesOn: !(db.games && db.games.starRunners === false) };
+          gamesOn: !!(db.games && db.games.starRunners === true) };
       });
     }
     // Practice the child chooses from the toolbar button. It never changes the watching state or video time.
@@ -214,6 +214,25 @@ async function handle(msg, sender) {
     case 'practiceFinish': return withDb(db => C.recordPractice(db, db.activeChildId, msg.result || {}, now) || { error: 'not_recorded' });
     case 'learnProgress': return withDb(db => { if (db.activeChildId) C.saveProgress(db, db.activeChildId, msg); return { ok: true }; });
     case 'learnBreak': return withDb(db => { const r = db.runtime[db.activeChildId]; if (r && (r.state === 'learning' || r.state === 'break')) r.state = msg.on ? 'break' : 'learning'; return { ok: true }; });
+    // ---------- move breaks with Star Runners ----------
+    case 'moveStart': return withDb(db => {
+      const child = db.children.find(c => c.id === db.activeChildId);
+      const info = child && C.moveInfo(db, child.id, now);
+      if (!info) return { active: false };
+      const y = (C.ensureChildModel(child, C.dayKey(now)).stage || {}).maths;
+      return { active: true, child: { id: child.id, name: child.name, little: y === 'R' || y === 'Y1' }, info, saved: db.runtime[child.id].saved };
+    });
+    case 'moveProgress': case 'moveFinish': {
+      const out = await withDb(async db => {
+        const id = db.activeChildId; if (!id) return { state: null };
+        const res = msg.type === 'moveProgress' ? C.moveProgress(db, id, msg.sec, now)
+          : { state: C.finishMove(db, id, ['time_limit', 'no_camera'].includes(msg.reason) ? msg.reason : 'time_limit', now) };
+        await syncBlocking(db);
+        return Object.assign(res, { saved: db.runtime[id] && db.runtime[id].saved });
+      });
+      if (out.state === 'entertainment') await tellYouTubeTabs({ type: 'released' });
+      return out;
+    }
     case 'learnFinish': {
       const out = await withDb(async db => {
         const state = C.finishLearning(db, db.activeChildId, msg.summary, now);

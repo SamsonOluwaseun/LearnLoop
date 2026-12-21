@@ -70,7 +70,7 @@
       const saved = st.runtime.saved && vid(st.runtime.saved.url);
       if (saved && saved === vid(location.href)) returnPending = true; else send({ type: 'returnHandled' });
     }
-    if (st.runtime && ['learning', 'break', 'rest'].includes(st.runtime.state)) enforce(st.runtime.state, st.child.name);
+    if (st.runtime && ['learning', 'break', 'rest', 'move'].includes(st.runtime.state)) enforce(st.runtime.state, st.child.name);
   })();
 
   chrome.runtime.onMessage.addListener((m) => {
@@ -139,6 +139,11 @@
     const v = video(); if (v && !v.paused) v.pause();
     if (state === 'rest') {
       mount('rest', `<h2>That's all the video for today${name ? ', ' + esc(name) : ''}</h2><p>How about drawing, building or playing outside?</p><p class="small">A grown-up can change today's limit in LearnLoop.</p>`);
+      return;
+    }
+    if (state === 'move') {
+      const r = mount('learn', `<h2>Time to move first</h2><p>Your move break is waiting for you. Videos will be back when you finish.</p><button id="go">Go to Star Runners</button>`);
+      r.getElementById('go').onclick = () => send({ type: 'goLearn' });
       return;
     }
     if (state === 'learning' || state === 'break') {

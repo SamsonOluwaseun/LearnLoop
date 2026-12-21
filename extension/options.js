@@ -9,7 +9,7 @@
   const today = () => C.dayKey(Date.now());
   const SUBJ = { maths: 'Maths', english: 'English', reasoning: 'Reasoning (11+)' };
   const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const STATE = { entertainment: 'Watching allowed', transition: 'Switching to learning', learning: 'Learning', break: 'On a break', rest: 'Done for today', override: 'Parent override' };
+  const STATE = { entertainment: 'Watching allowed', transition: 'Switching to learning', learning: 'Learning', break: 'On a break', rest: 'Done for today', override: 'Parent override', move: 'Move break' };
   let token = null, db = null, view = (location.hash === '#weekly') ? 'weekly' : 'now';
   let rendered = null; // which page is actually on screen; the auto-refresh only redraws that page
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -25,6 +25,7 @@
   const fresh = await chrome.storage.local.get('db');
   if (!fresh.db || !fresh.db.parent) firstRun(); else lockScreen();
 
+  const gamesOn = () => !!(db && db.games && db.games.starRunners === true);
   async function parent(action, extra) {
     const res = await send(Object.assign({ type: 'parent', token, action }, extra || {}));
     if (res && res.ok && res.db) db = res.db;
@@ -169,6 +170,7 @@
         <p class="num" style="margin:0">Video since the last learning: ${mmss(r.balanceUsed)} of ${c.rules.ent}:00. Total today: ${mmss(r.dayWatched)} of ${c.rules.cap} min.</p>
         <div class="actions">
           ${['transition', 'learning', 'break'].includes(r.state) ? `<button class="btn small" data-o="skipLearning" data-k="${esc(c.id)}">Skip this learning</button>` : ''}
+          ${r.state === 'move' ? `<button class="btn small" data-o="skipMove" data-k="${esc(c.id)}">Skip this move break</button>` : ''}
           <button class="btn small ghost" data-o="resetToday" data-k="${esc(c.id)}">Reset today's video total</button>
           ${!paused ? `<button class="btn small ghost" data-o="pauseMonitoring" data-k="${esc(c.id)}">Pause monitoring for 30 minutes</button>` : ''}
         </div></div>`; }).join('')}
@@ -237,6 +239,7 @@
         <p style="margin:0"><b>Working at:</b> ${C.SUBJECTS.filter(sj => C.ensureChildModel(c, today()).subjects[sj]).map(sj => `${SUBJ[sj]} ${esc(L.CUR.YEAR_LABEL[c.stage[sj]])}`).join(', ') || 'no subjects chosen'}</p>
         ${w.practiceMin ? `<p class="note" style="margin:0">Active learning this week includes ${w.practiceMin} min of extra practice ${esc(c.name)} chose. Extra practice never uses or earns video time.</p>` : ''}
         ${Object.keys((db.best || {})[c.id] || {}).length ? `<p style="margin:0"><b>Own best (10-question rounds):</b> ${Object.entries(db.best[c.id]).map(([sj, b]) => `${SUBJ[sj]} ${b.score} of ${b.of} by themselves in ${mmss(b.sec)}`).join(', ')}</p>` : ''}
+        ${w.moveBreaks ? `<p style="margin:0"><b>Move breaks:</b> ${mmss(t.movingSec)} of moving today, ${Math.round(w.movingSec / 60)} min this week in ${w.moveBreaks} move break${w.moveBreaks === 1 ? '' : 's'}. Goal reached ${w.moveGoalMet} time${w.moveGoalMet === 1 ? '' : 's'}${w.moveNoCamera ? `, camera not available ${w.moveNoCamera}` : ''}${w.moveSkipped ? `, skipped by a parent ${w.moveSkipped}` : ''}.</p>` : ''}
         ${timeBreakdown(t)}
         ${w.revisit.length ? `<p style="margin:0"><b>Practise again:</b> ${esc(w.revisit.map(s => L.SKILLS[s] ? L.SKILLS[s].label : s).join(', '))}</p>` : ''}
         <div class="tablewrap"><table><thead><tr><th>When</th><th>Subject</th><th>How it ended</th><th class="num">Learning time</th><th class="num">By themselves</th><th class="num">With help</th><th class="num">Not yet</th></tr></thead><tbody>
@@ -324,12 +327,16 @@
 
   // ---------- children and rules ----------
   function ruleFields(c, i) {
-    const R = Object.assign({ practiceMax: 15 }, c.rules); c.rules = R;
+    const R = Object.assign({ practiceMax: 15, moveOn: false, moveEvery: 30, moveGoal: 2, moveMax: 5 }, c.rules); c.rules = R;
     const f = (k, label, min, max) => `<label class="field"><span>${label}</span><input type="number" data-i="${i}" data-r="${k}" min="${min}" max="${max}" value="${R[k]}"></label>`;
     return `<div class="presets">
         <button data-i="${i}" data-p="5,10" aria-pressed="${R.ent === 5 && R.max === 10}">5 min video, then up to 10 min learning</button>
         <button data-i="${i}" data-p="10,10" aria-pressed="${R.ent === 10 && R.max === 10}">10 min video, then up to 10 min learning</button></div>
       <div class="row2">${f('ent', 'Video minutes before learning', 1, 60)}${f('max', 'Learning: most minutes', 1, 30)}${f('min', 'Learning: fewest minutes', 0, 30)}${f('cap', 'Daily video limit (minutes)', 5, 240)}${f('tasks', 'Tasks in a session', 3, 10)}${f('mastery', 'Answers by themselves to finish early', 1, 10)}${f('practiceMax', 'Extra practice: most minutes', 5, 30)}</div>
+      <div class="panel" style="margin:0;padding:12px 14px">
+        <div class="checks"><label><input type="checkbox" data-i="${i}" data-mv="moveOn" ${R.moveOn ? 'checked' : ''} ${gamesOn() ? '' : 'disabled'}> Move breaks with Star Runners</label></div>
+        <p class="note" style="margin:0">${gamesOn() ? `After learning, once ${esc(c.name || 'this child')} has watched ${R.moveEvery} minutes of video since the last move break, they step back in front of the camera and run, jump and duck in Star Runners before going back to the video. It ends when they have moved for the goal time, or at the time limit. Keyboard play does not count. It never adds video time.` : 'Turn on Star Runners in Data and PIN first.'}</p>
+        ${R.moveOn && gamesOn() ? `<div class="row3">${f('moveEvery', 'Minutes of video between move breaks', 5, 120)}${f('moveGoal', 'Minutes of moving', 1, 10)}${f('moveMax', 'Move break: most minutes', 2, 15)}</div>` : ''}</div>
       <label class="field"><span>How video time is measured</span><select data-i="${i}" data-r="mode"><option value="playback" ${R.mode === 'playback' ? 'selected' : ''}>Only while a video is actually playing</option><option value="foreground" ${R.mode === 'foreground' ? 'selected' : ''}>Whenever YouTube is on screen</option></select></label>`;
   }
   let draft = null;
@@ -397,8 +404,10 @@
       else { const v = Math.max(+el.min, Math.min(+el.max, Math.round(+el.value || 0))); c.rules[k] = v; }
       if (c.rules.min > c.rules.max) c.rules.min = c.rules.max;
       if (c.rules.mastery > c.rules.tasks) c.rules.mastery = c.rules.tasks;
+      if (c.rules.moveGoal > c.rules.moveMax) c.rules.moveGoal = c.rules.moveMax;
       rerender();
     });
+    main.querySelectorAll('[data-mv]').forEach(el => el.onchange = () => { draft[el.dataset.i].rules.moveOn = el.checked; rerender(); });
     main.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const [e, m] = b.dataset.p.split(',').map(Number); Object.assign(draft[b.dataset.i].rules, { ent: e, max: m }); editChildren(firstTime); });
     main.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { draft.splice(+b.dataset.del, 1); editChildren(firstTime); });
     $('add').onclick = () => { draft.push(C.newChild({ id: 'c' + Date.now(), name: '', today: today() })); editChildren(firstTime); };
@@ -475,7 +484,8 @@
         <p style="margin:0">It does not keep video titles, browsing history, screenshots, keystrokes or voice recordings. Nothing is sent anywhere.</p></div>
       <div class="panel"><h3>Star Runners, the running game</h3>
         <p style="margin:0">Children run, jump and duck in front of the laptop camera to collect stars. The camera picture is read on this laptop to follow their movements. It is never saved or sent, and nothing is downloaded. The game keeps its own players and stars in Chrome on this laptop. It never adds or uses video time.</p>
-        <div class="checks" style="margin-top:8px"><label><input type="checkbox" id="srOn" ${db.games && db.games.starRunners === false ? '' : 'checked'}> Show Star Runners in the LearnLoop button and on the end-of-day screen</label></div></div>
+        <div class="checks" style="margin-top:8px"><label><input type="checkbox" id="srOn" ${gamesOn() ? 'checked' : ''}> Turn on Star Runners. It appears in the LearnLoop button and on the end-of-day screen, and you can add move breaks for each child in Children and rules.</label></div>
+        <p class="note" style="margin:0">Off unless you turn it on, so LearnLoop can be used without physical activity.</p></div>
       <div class="panel"><h3>Delete data</h3>
         <div class="actions">${db.children.map(c => `<button class="btn small ghost" data-del="${esc(c.id)}">Delete ${esc(c.name)}'s history</button>`).join('')}<button class="btn small ghost" id="all">Delete everything except the PIN</button></div>
         <div id="confirm"></div></div>

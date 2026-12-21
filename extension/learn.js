@@ -23,6 +23,7 @@
   function sayQ(q) { if (!q) return; if (q.listen) speakAlways(q.speak); else speak(q.speak); }
   function speakAlways(text) { try { chrome.tts.speak(text, { lang: 'en-GB', rate: 0.9, enqueue: false }); return true; } catch (e) { return false; } }
 
+  const MOVE_URL = chrome.runtime.getURL('games/star-runners/index.html?move=1');
   const POWERED = `<div class="foot-powered"><img src="brand/samlytics-mark.png" alt="">Powered by Samlytics Data Services</div>`;
   function card(html) { app.innerHTML = `<div class="over"><div style="display:grid;justify-items:center;width:100%"><div class="card">${html}</div>${POWERED}</div></div>`; return app; }
 
@@ -34,6 +35,7 @@
   }
   child = start.child; runtime = start.runtime; gamesOn = start.gamesOn === true;
   if (runtime.state === 'rest') { showRest(); return; }
+  if (runtime.state === 'move') { location.href = MOVE_URL; return; }
   if (runtime.state === 'entertainment') {
     card(`<h2>No learning needed right now</h2><p>Enjoy your video, ${esc(child.name)}.</p><button class="btn" id="back">Back to YouTube</button>`);
     document.getElementById('back').onclick = goBack; return;
@@ -220,6 +222,15 @@
     const rev = s.revisit.map(x => L.SKILLS[x].label.toLowerCase());
     const total = offset.independent + s.independentCorrect;
     if (out && out.state === 'rest') { showRest(true, total); return; }
+    if (out && out.state === 'move') {
+      card(`<h2>${early ? 'You did it!' : 'Great effort!'} Now let's move!</h2>
+        <p style="font-size:18px;margin:0">You answered ${total} by yourself. Before your video, it's time for a run in Star Runners.</p>
+        <p style="font-size:18px;margin:0">Step back so the camera can see you from your head to your knees.</p>
+        <button class="btn" id="move">Let's move!</button>`);
+      speak(`Well done, ${child.name}! Now let's move. Step back so the camera can see you.`);
+      document.getElementById('move').onclick = () => { location.href = MOVE_URL; };
+      return;
+    }
     card(`<h2>${early ? 'You did it!' : 'Great effort today!'}</h2>
       <p style="font-size:18px;margin:0">${early ? `You answered ${total} by yourself, so you can go back early.` : `Learning time is up. You answered ${total} by yourself${s.supportedCorrect ? ` and ${s.supportedCorrect} with help` : ''}.`}</p>
       ${rev.length ? `<p class="note" style="margin:0">Next time we'll practise ${esc(rev.join(' and '))} again.</p>` : ''}

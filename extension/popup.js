@@ -1,7 +1,7 @@
 (async () => {
   const st = await chrome.runtime.sendMessage({ type: 'status' });
   const s = document.getElementById('s');
-  const STATE = { entertainment: 'Watching', transition: 'Switching to learning', learning: 'Learning', break: 'On a break', rest: 'Done for today' };
+  const STATE = { entertainment: 'Watching', transition: 'Switching to learning', learning: 'Learning', break: 'On a break', rest: 'Done for today', move: 'Move break' };
   if (!st.configured) s.textContent = 'Not set up yet. Open parent settings to start.';
   else if (st.paused) s.textContent = 'Monitoring is paused by a parent.';
   else if (!st.child) s.textContent = 'Nobody chosen yet. YouTube will ask who is watching.';
@@ -13,7 +13,7 @@
     counted: 'Counting now: a video is playing in the front tab.', not_playing: 'Not counting: the video is paused.',
     background: 'Not counting: YouTube is not the selected tab.', window: 'Not counting: another window is in front.',
     locked: 'Not counting: the laptop is locked.', gap: 'Not counting: the laptop was asleep.', pip: 'Not counting: picture in picture.',
-    no_child: "Waiting for someone to choose who's watching.", paused: 'Monitoring paused by a parent.', learning: 'Video time paused for learning.', rest: 'Daily limit reached.' };
+    no_child: "Waiting for someone to choose who's watching.", paused: 'Monitoring paused by a parent.', learning: 'Video time paused for learning.', rest: 'Daily limit reached.', move: 'Video time paused for a move break.' };
   const b = st.lastBeat, d = document.getElementById('d');
   if (st.configured) {
     if (b && Date.now() - b.at < 20000) d.textContent = REASONS[b.reason] || b.reason;
@@ -26,6 +26,6 @@
   const p = document.getElementById('practise');
   // Star Runners is a moving game. It never adds or uses video time.
   const g = document.getElementById('game');
-  if (!st.games || st.games.starRunners !== false) { g.hidden = false; g.onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('games/star-runners/index.html') }); window.close(); }; }
+  if (st.games && st.games.starRunners === true) { g.hidden = false; g.onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('games/star-runners/index.html') }); window.close(); }; }
   if (st.configured && st.child) { p.hidden = false; p.onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('learn.html?practice=1') }); window.close(); }; }
 })();

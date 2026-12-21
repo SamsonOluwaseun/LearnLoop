@@ -10,13 +10,14 @@
 
   function dayKey(ms) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
-  const DEFAULT_RULES = { ent: 5, max: 10, min: 2, cap: 60, tasks: 5, mastery: 4, mode: 'playback', practiceMax: 15 };
+  const DEFAULT_RULES = { ent: 5, max: 10, min: 2, cap: 60, tasks: 5, mastery: 4, mode: 'playback', practiceMax: 15,
+    moveOn: false, moveEvery: 30, moveGoal: 2, moveMax: 5 }; // move breaks with Star Runners: off unless a parent turns them on
   const CHALLENGE_QUESTIONS = 10;
 
   function emptyDb() {
     return { schema: SCHEMA, parent: null, children: [], activeChildId: null, runtime: {}, revision: {}, skills: {},
       sessions: [], activity: {}, overrides: [], monitoringPausedUntil: 0,
-      weekly: { email: '', day: 0, enabled: false }, outbox: [], lastBeat: null, createdAt: 0, games: { starRunners: true } };
+      weekly: { email: '', day: 0, enabled: false }, outbox: [], lastBeat: null, createdAt: 0, games: { starRunners: false }, moves: [] };
   }
 
   const CUR = () => root.LLCurriculum || require('./curriculum.js');
@@ -202,7 +203,7 @@
       return { effects };
     }
     if (cand === 0) return { effects };
-    r.balanceUsed += cand; r.dayWatched += cand; row.watchedSec += cand;
+    r.balanceUsed += cand; r.dayWatched += cand; row.watchedSec += cand; r.moveWatched = (r.moveWatched || 0) + cand;
     row.contentSec = (row.contentSec || 0) + Math.min(clamp(hb.contentSec), cand * 4 + 1);
     if (r.dayWatched >= child.rules.cap * 60) { r.state = 'rest'; effects.push('rest'); }
     else if (r.balanceUsed >= child.rules.ent * 60) {
@@ -257,6 +258,42 @@
     db.sessions[db.sessions.length - 1].changes = changes.map(c => c.reason);
     r.session = null; r.balanceUsed = 0; // fresh allowance. Wrong answers never create time debt.
     r.state = r.dayWatched >= child.rules.cap * 60 ? 'rest' : 'entertainment';
+    if (r.state === 'entertainment' && moveDue(db, child, r)) { r.state = 'move'; r.move = { startedAt: nowMs, movingSec: 0 }; }
+    r.returnPending = !!r.saved && r.state === 'entertainment';
+    return r.state;
+  }
+
+  // ---------- move breaks (Star Runners) ----------
+  // Off unless a parent turns on Star Runners and move breaks for this child. A move break follows learning once
+  // enough video has been watched since the last one. It always ends: when the moving goal is met, at the time limit,
+  // if the camera cannot be used, or when a parent skips it. It never adds video time.
+  const moveRules = (child) => { const R = Object.assign({}, DEFAULT_RULES, child.rules || {});
+    return { on: !!R.moveOn, every: Math.max(5, +R.moveEvery || 30), goal: Math.max(1, Math.min(10, +R.moveGoal || 2)), max: Math.max(2, Math.min(15, +R.moveMax || 5)) }; };
+  const gamesOn = (db) => !!(db.games && db.games.starRunners === true);
+  function moveDue(db, child, r) { const m = moveRules(child); return gamesOn(db) && m.on && (r.moveWatched || 0) >= m.every * 60; }
+  function moveInfo(db, childId, nowMs) {
+    const child = db.children.find(c => c.id === childId), r = runtimeFor(db, childId, nowMs);
+    if (!child || r.state !== 'move' || !r.move) return null;
+    const m = moveRules(child);
+    return { goalSec: Math.min(m.goal, m.max) * 60, maxSec: m.max * 60, movingSec: r.move.movingSec, elapsedSec: Math.max(0, Math.round((nowMs - r.move.startedAt) / 1000)) };
+  }
+  function moveProgress(db, childId, sec, nowMs) {
+    const r = runtimeFor(db, childId, nowMs);
+    if (r.state !== 'move' || !r.move) return { state: r.state };
+    r.move.movingSec += Math.max(0, Math.min(120, +sec || 0)); // one report covers at most one round
+    const info = moveInfo(db, childId, nowMs);
+    if (info.movingSec >= info.goalSec) return { state: finishMove(db, childId, 'goal', nowMs), done: 'goal', info };
+    return { state: r.state, info };
+  }
+  function finishMove(db, childId, reason, nowMs) {
+    const r = runtimeFor(db, childId, nowMs), child = db.children.find(c => c.id === childId);
+    if (r.state !== 'move') return r.state;
+    const mv = r.move || { startedAt: nowMs, movingSec: 0 };
+    db.moves = db.moves || [];
+    db.moves.push({ childId, startedAt: mv.startedAt, endedAt: nowMs, movingSec: Math.round(mv.movingSec), reason });
+    if (db.moves.length > MAX_SESSIONS) db.moves.splice(0, db.moves.length - MAX_SESSIONS);
+    r.move = null; r.moveWatched = 0;
+    r.state = child && r.dayWatched >= child.rules.cap * 60 ? 'rest' : 'entertainment';
     r.returnPending = !!r.saved && r.state === 'entertainment';
     return r.state;
   }
@@ -266,6 +303,7 @@
     db.overrides.push({ childId, action, at: nowMs, fromState: r.state });
     if (db.overrides.length > 200) db.overrides.shift();
     if (action === 'skipLearning') { r.state = 'entertainment'; r.session = null; r.balanceUsed = 0; r.returnPending = !!r.saved; }
+    if (action === 'skipMove') finishMove(db, childId, 'parent_skip', nowMs);
     if (action === 'resetToday') { r.dayWatched = 0; if (r.state === 'rest') r.state = 'entertainment'; }
     if (action === 'pauseMonitoring') { db.monitoringPausedUntil = nowMs + (minutes || 30) * 60000; }
     if (action === 'resumeMonitoring') { db.monitoringPausedUntil = 0; }
@@ -277,6 +315,10 @@
     for (const id of Object.keys(db.runtime)) {
       const r = runtimeFor(db, id, nowMs);
       if (r.state === 'transition' && nowMs - r.transitionAt > 60000) beginLearning(db, id, null, nowMs);
+      // a move break never outlasts its limit (plus two minutes so a race can finish), and ends if a parent turned it off
+      if (r.state === 'move') { const c = db.children.find(x => x.id === id);
+        if (!c || !r.move || !gamesOn(db) || !moveRules(c).on) finishMove(db, id, 'turned_off', nowMs);
+        else if (nowMs - r.move.startedAt > (moveRules(c).max + 2) * 60000) finishMove(db, id, 'time_limit', nowMs); }
     }
   }
 
@@ -335,7 +377,10 @@
       independentAccuracy: ind + sup + inc ? Math.round(100 * ind / (ind + sup + inc)) : null,
       revisit: [...new Set(sessions.slice(-4).flatMap(s => s.revisit))],
       skillsPractised: [...new Set(sessions.flatMap(s => s.skills || []))],
-      overrides: db.overrides.filter(o => o.childId === childId && o.at >= fromMs && o.at <= toMs).length
+      overrides: db.overrides.filter(o => o.childId === childId && o.at >= fromMs && o.at <= toMs).length,
+      ...(() => { const m = (db.moves || []).filter(x => x.childId === childId && x.endedAt >= fromMs && x.endedAt <= toMs);
+        return { moveBreaks: m.length, movingSec: m.reduce((a, x) => a + (x.movingSec || 0), 0), moveGoalMet: m.filter(x => x.reason === 'goal').length,
+          moveNoCamera: m.filter(x => x.reason === 'no_camera').length, moveSkipped: m.filter(x => x.reason === 'parent_skip').length }; })()
     };
   }
   function csv(db) {
@@ -460,7 +505,7 @@
   }
   function markSent(db, key, nowMs) { const o = (db.outbox || []).find(x => x.key === key); if (o) { o.status = 'sent'; o.sentAt = nowMs; } return !!o; }
 
-  const api = { SCHEMA, DEFAULT_RULES, dayKey, emptyDb, newChild, runtimeFor, applyHeartbeat, beginLearning, saveProgress, finishLearning,
+  const api = { moveDue, moveInfo, moveProgress, finishMove, moveRules, SCHEMA, DEFAULT_RULES, dayKey, emptyDb, newChild, runtimeFor, applyHeartbeat, beginLearning, saveProgress, finishLearning,
     parentOverride, recover, hashSecret, newChildModel: ensureChildModel, ensureChildModel, startYearFrom, updateProgress, planSession, cleanSpellings, MAX_SPELLINGS, setStage, recordPractice, betterThan, CHALLENGE_QUESTIONS, YEARS, SUBJECTS, REASONING_YEARS, yearsFor, setParentPin, checkPin, checkRecovery, validPin, report, csv, MAX_HEARTBEAT_SEC,
     REASONS, beatReason, DAY_NAMES, validEmail, weekPeriod, weeklyData, weeklyText, queueWeekly, markSent };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LLCore = api;

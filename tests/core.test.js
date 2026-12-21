@@ -448,3 +448,67 @@ test('a session built from the plan asks the child\'s own words', () => {
   const s = new globalThis.LearnLoop.LearningSession({ subject: 'english', plan: C.planSession(db, joy, 'english', T0), seed: 3, config: { custom: { words: joy.spellings, typing: true }, tasks: 5 } });
   assert.equal(s.current.skill, 'my-spellings'); assert.ok(joy.spellings.includes(s.current.answer));
 });
+
+// ---------- move breaks with Star Runners ----------
+const learnDone = (db, t) => C.finishLearning(db, 'joy', { reason: 'mastery', learningSec: 120, independentCorrect: 4, supportedCorrect: 0, incorrect: 0, revisit: [], skillsPractised: [] }, t);
+function watchAndLearn(db, minutes, t = T0) { for (let i = 0; i < minutes * 12; i++) beat(db, 5, {}, { nowMs: t }); C.beginLearning(db, 'joy', null, t); return learnDone(db, t + 1000); }
+
+test('move breaks: off by default, so learning goes straight back to video', () => {
+  const db = setup({ ent: 5 });
+  assert.equal(db.games.starRunners, false); assert.equal(db.children[0].rules.moveOn, false);
+  assert.equal(watchAndLearn(db, 5), 'entertainment');
+  assert.equal(watchAndLearn(db, 5), 'entertainment');
+});
+
+test('move breaks: need both the parent switch and the child setting', () => {
+  const db = setup({ ent: 5, moveOn: true, moveEvery: 5 });
+  assert.equal(watchAndLearn(db, 5), 'entertainment', 'game switched off');
+  db.games.starRunners = true; db.children[0].rules.moveOn = false;
+  assert.equal(watchAndLearn(db, 5), 'entertainment', 'child setting off');
+});
+
+test('move breaks: follow learning once enough video has been watched', () => {
+  const db = setup({ ent: 5, moveOn: true, moveEvery: 10 }); db.games.starRunners = true;
+  assert.equal(watchAndLearn(db, 5), 'entertainment');
+  assert.equal(watchAndLearn(db, 5), 'move');
+  assert.deepEqual(beat(db, 5).effects, ['enforce'], 'video is not counted during a move break');
+  assert.equal(db.runtime.joy.returnPending, false);
+});
+
+test('move breaks: end when the moving goal is met, then video comes back without extra time', () => {
+  const db = setup({ ent: 5, moveOn: true, moveEvery: 5, moveGoal: 2, moveMax: 5 }); db.games.starRunners = true;
+  watchAndLearn(db, 5);
+  const before = db.runtime.joy.dayWatched;
+  assert.equal(C.moveProgress(db, 'joy', 70, T0 + 60000).state, 'move');
+  const r = C.moveProgress(db, 'joy', 60, T0 + 120000);
+  assert.equal(r.done, 'goal'); assert.equal(r.state, 'entertainment');
+  assert.equal(db.runtime.joy.dayWatched, before); assert.equal(db.runtime.joy.balanceUsed, 0); assert.equal(db.runtime.joy.moveWatched, 0);
+  assert.equal(db.moves.at(-1).reason, 'goal'); assert.equal(db.moves.at(-1).movingSec, 130);
+});
+
+test('move breaks: one report counts at most two minutes, so moving cannot be faked in one go', () => {
+  const db = setup({ ent: 5, moveOn: true, moveEvery: 5, moveGoal: 5, moveMax: 10 }); db.games.starRunners = true;
+  watchAndLearn(db, 5);
+  C.moveProgress(db, 'joy', 100000, T0 + 60000);
+  assert.equal(db.runtime.joy.move.movingSec, 120);
+});
+
+test('move breaks: always end at the time limit, and when a parent skips or turns them off', () => {
+  const db = setup({ ent: 5, moveOn: true, moveEvery: 5, moveMax: 5 }); db.games.starRunners = true;
+  watchAndLearn(db, 5);
+  C.recover(db, T0 + 6 * 60000); assert.equal(db.runtime.joy.state, 'move', 'two minutes of grace so a race can finish');
+  C.recover(db, T0 + 8 * 60000); assert.equal(db.runtime.joy.state, 'entertainment'); assert.equal(db.moves.at(-1).reason, 'time_limit');
+  watchAndLearn(db, 5, T0 + 9 * 60000); assert.equal(db.runtime.joy.state, 'move');
+  C.parentOverride(db, 'joy', 'skipMove', T0 + 10 * 60000); assert.equal(db.runtime.joy.state, 'entertainment'); assert.equal(db.moves.at(-1).reason, 'parent_skip');
+  watchAndLearn(db, 5, T0 + 11 * 60000); db.games.starRunners = false;
+  C.recover(db, T0 + 11 * 60000 + 5000); assert.equal(db.runtime.joy.state, 'entertainment'); assert.equal(db.moves.at(-1).reason, 'turned_off');
+});
+
+test('move breaks: the daily limit still wins, and the report shows moving time', () => {
+  const db = setup({ ent: 5, cap: 60, moveOn: true, moveEvery: 5, moveGoal: 1 }); db.games.starRunners = true;
+  watchAndLearn(db, 5);
+  db.runtime.joy.dayWatched = 60 * 60; // limit reached while moving
+  assert.equal(C.moveProgress(db, 'joy', 60, T0 + 60000).state, 'rest');
+  const rep = C.report(db, 'joy', T0 - 1000, T0 + 3600000);
+  assert.equal(rep.moveBreaks, 1); assert.equal(rep.movingSec, 60); assert.equal(rep.moveGoalMet, 1);
+});

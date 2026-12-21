@@ -96,9 +96,11 @@ Click the LearnLoop button in Chrome's toolbar and choose **Practise (no video n
 
 ### Star Runners, the running game
 
-Click the LearnLoop button in Chrome's toolbar and choose **Star Runners: a running game**. It also appears on the "That's all the video for today" screen. Children run on the spot, jump, duck and step left or right in front of the laptop camera to collect stars on a run through London. One or two players can play, there is a tournament with awards for the whole family, and stars buy outfits in the shop. **Try it with the keyboard** works without a camera.
+Star Runners is off until you turn it on in **Data and PIN**, so you can use LearnLoop without it. Once it's on, click the LearnLoop button in Chrome's toolbar and choose **Star Runners: a running game**. It also appears on the "That's all the video for today" screen. Children run on the spot, jump, duck and step left or right in front of the laptop camera to collect stars on a run through London. One or two players can play, there is a tournament with awards for the whole family, and stars buy outfits in the shop. **Try it with the keyboard** works without a camera.
 
-Clear a space about 2 metres deep for one player and 3 metres wide for two. The camera picture is read on the laptop to follow the children's movements. It is never saved or sent. The game never adds or uses video time. To hide it, open **Data and PIN** in parent settings.
+Clear a space about 2 metres deep for one player and 3 metres wide for two. The camera picture is read on the laptop to follow the children's movements. It is never saved or sent. The game never adds or uses video time.
+
+**Move breaks.** In **Children and rules**, tick **Move breaks with Star Runners** for a child. After their learning, once they have watched the set minutes of video since the last move break, LearnLoop asks them to step back in front of the camera and play before their video comes back. You choose the minutes of video between move breaks, the minutes of moving needed, and the longest a move break can last. Only movement the camera sees counts, not keyboard play. If the camera can't be used, your child gets a one-minute stretch instead, so they're never stuck. You can skip a move break on the **Right now** page.
 
 ### Check the reading voice
 

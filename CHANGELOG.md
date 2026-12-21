@@ -3,9 +3,9 @@
 ## 1.3.0 (not released yet)
 
 Added
-- **Star Runners London**, a running game for the whole family. Children run on the spot, jump, duck and step to the side in front of the laptop camera to collect stars on a 3D run through London. One or two players, a tournament mode with awards, a star shop for outfits, and a keyboard mode. Open it from the LearnLoop button in Chrome's toolbar, or from the "That's all the video for today" screen. It never adds or uses video time.
-- **Parent switch** in **Data and PIN** to hide Star Runners. **Delete everything** now also deletes the game's players and stars.
-- `tests/e2e/run_game.py`: 17 browser checks for the game and its LearnLoop links.
+- **Star Runners London**, a running game for the whole family. Children run on the spot, jump, duck and step to the side in front of the laptop camera to collect stars on a 3D run through London. One or two players, a tournament mode with awards, a star shop for outfits, and a keyboard mode. **Off unless a parent turns it on** in **Data and PIN**, so LearnLoop can still be used without physical activity. When on, it appears in the LearnLoop button and on the "That's all the video for today" screen. **Delete everything** also deletes the game's players and stars.
+- **Move breaks.** In **Children and rules**, a parent can turn on move breaks for each child. After learning, once the child has watched a set amount of video since the last move break (30 minutes by default), LearnLoop asks them to step back in front of the camera and play Star Runners before going back to their video. YouTube stays paused during the break. It ends when the child has moved for the goal time (2 minutes by default, counted only when the camera sees them running, jumping or ducking), or at the time limit (5 minutes by default). If the camera cannot be used, the child gets a one-minute stretch instead. A parent can skip a move break on the Right now page. Move breaks never add video time, and the daily limit still applies. The report shows moving time and how each break ended.
+- `tests/e2e/run_game.py`: 29 browser checks for the game, move breaks and the LearnLoop links. 7 new unit tests for the move-break rules.
 
 Changed
 - The game's body tracking (MediaPipe) and 3D drawing (three.js) are packed inside the extension instead of being downloaded, so the camera picture never leaves the laptop and the Chrome Web Store's rule against remote code is met. This adds about 16 MB to the extension, including Google's pose model (5.8 MB, Apache-2.0).

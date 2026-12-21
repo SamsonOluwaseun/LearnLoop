@@ -6,7 +6,7 @@ LearnLoop keeps everything in Chrome's storage on your laptop. It sends nothing 
 
 **What it never keeps:** video titles, channel names, browsing history, screenshots, keystrokes, voice recordings or anything typed outside LearnLoop. To return a child to their video it saves only that video's address (just the video ID) and the position, and replaces them at the next switch. The CSV export does not include video addresses.
 
-**Star Runners (the running game):** when a child plays with the camera, LearnLoop reads the camera picture on the laptop to follow their body movements. The picture is never saved, recorded or sent, and the body tracking runs inside the extension without downloading anything. Chrome asks before the camera is used and shows when it is on. The game keeps its own player names, outfits, stars, step counts and awards in Chrome on this laptop. Parents can hide the game in **Data and PIN**.
+**Star Runners (the running game):** when a child plays with the camera, LearnLoop reads the camera picture on the laptop to follow their body movements. The picture is never saved, recorded or sent, and the body tracking runs inside the extension without downloading anything. Chrome asks before the camera is used and shows when it is on. The game keeps its own player names, outfits, stars, step counts and awards in Chrome on this laptop. For move breaks, LearnLoop keeps when each break started and ended, the seconds of moving and how it ended. Star Runners is off unless a parent turns it on in **Data and PIN**.
 
 **Deleting:** the parent page has **Data and PIN > Delete** for one child or for everything. **Delete everything** includes Star Runners players and stars. Removing the extension deletes all its data.
 

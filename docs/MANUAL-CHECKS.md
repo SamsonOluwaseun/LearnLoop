@@ -45,6 +45,10 @@ Before you start, set the rule to 1 minute of video and 1 to 2 minutes of learni
 | 37 | Two children side by side | Left child is player 1, right child is player 2. Parents watching from behind are ignored | |
 | 38 | Turn the laptop camera light off by closing the game tab | Camera light goes off | |
 | 39 | Parent turns Star Runners off in Data and PIN | Button gone from the toolbar menu and the end-of-day screen | |
+| 39a | Turn on move breaks for one child with 5 minutes of video between breaks. Watch, finish the learning | "Now let's move!" appears. YouTube stays paused until the break ends | |
+| 39b | In the move break, move for the goal time | "Brilliant moving!" and "Back to my video" returns to the same video and place | |
+| 39c | In the move break, stand still or walk away | The break ends at the time limit and the video comes back. Nothing is counted as moving | |
+| 39d | Block the camera, then start a move break | A one-minute stretch, then back to the video | |
 | 40 | Memory and smoothness during a race on the 4 GB laptop | Note Chrome Task Manager memory and whether the run looks smooth | |
 
 ## Measuring memory on the 4 GB laptop
