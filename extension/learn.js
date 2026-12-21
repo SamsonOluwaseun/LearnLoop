@@ -9,7 +9,7 @@
   const send = (m) => chrome.runtime.sendMessage(m);
   const PRAISE = ['Brilliant!', 'You got it!', 'Spot on!', 'Well done!', 'Super thinking!'];
 
-  let child, runtime, session, subject, R, offset = { elapsed: 0, independent: 0 }, ui = { choiceState: {} }, onBreak = false, finished = false;
+  let gamesOn = false, child, runtime, session, subject, R, offset = { elapsed: 0, independent: 0 }, ui = { choiceState: {} }, onBreak = false, finished = false;
   // Practice mode: opened from the toolbar button. The child picks a subject. It needs no video time and earns none.
   const PRACTICE = new URLSearchParams(location.search).has('practice');
   let practice = null; // { challenge, max, roundSize, best }
@@ -32,7 +32,7 @@
     card(`<h2>Nobody is chosen yet</h2><p>Open YouTube and pick who is watching, or ask a grown-up.</p>`);
     return;
   }
-  child = start.child; runtime = start.runtime;
+  child = start.child; runtime = start.runtime; gamesOn = start.gamesOn === true;
   if (runtime.state === 'rest') { showRest(); return; }
   if (runtime.state === 'entertainment') {
     card(`<h2>No learning needed right now</h2><p>Enjoy your video, ${esc(child.name)}.</p><button class="btn" id="back">Back to YouTube</button>`);
@@ -253,7 +253,9 @@
     card(`<h2>That's all the video for today</h2>
       ${afterLearning ? `<p style="margin:0">Well done for your learning. You answered ${total} by yourself.</p>` : ''}
       <p style="font-size:18px;margin:0">How about drawing, building or playing outside?</p>
+      ${gamesOn ? '<div class="actions"><button class="btn" id="run">Play Star Runners</button></div>' : ''}
       <p class="note" style="margin:0">A grown-up can change today's limit in LearnLoop.</p>`);
+    if (gamesOn) document.getElementById('run').onclick = () => { location.href = chrome.runtime.getURL('games/star-runners/index.html'); };
     speak(`That's all the video for today, ${child.name}. How about drawing, building or playing outside?`);
   }
 

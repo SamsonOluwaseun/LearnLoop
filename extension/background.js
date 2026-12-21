@@ -124,7 +124,8 @@ async function handle(msg, sender) {
       const r = child ? C.runtimeFor(db, child.id, now) : null;
       return { configured: !!db.parent && db.children.length > 0, child, runtime: r,
         children: db.children.map(c => ({ id: c.id, name: c.name })), paused: now < (db.monitoringPausedUntil || 0),
-        revision: child ? (db.revision[child.id] || { maths: [], english: [], reasoning: [] }) : null, lastBeat: db.lastBeat || null };
+        revision: child ? (db.revision[child.id] || { maths: [], english: [], reasoning: [] }) : null, lastBeat: db.lastBeat || null,
+        games: { starRunners: !(db.games && db.games.starRunners === false) } };
     }
     case 'chooseChild': {
       return withDb(async db => {
@@ -194,7 +195,8 @@ async function handle(msg, sender) {
         await syncBlocking(db);
         const subject = r.session ? r.session.subject : (r.subject || 'maths');
         C.ensureChildModel(child, C.dayKey(now));
-        return { child, runtime: r, subject, plan: C.planSession(db, child, subject, now), revision: (db.revision[child.id] || {})[subject] || [] };
+        return { child, runtime: r, subject, plan: C.planSession(db, child, subject, now), revision: (db.revision[child.id] || {})[subject] || [],
+          gamesOn: !(db.games && db.games.starRunners === false) };
       });
     }
     // Practice the child chooses from the toolbar button. It never changes the watching state or video time.
@@ -265,6 +267,7 @@ async function handle(msg, sender) {
           if (email && !C.validEmail(email)) return { ok: false, error: 'That email address does not look right.' };
           db.weekly = { email, day: Math.max(0, Math.min(6, +msg.day || 0)), enabled: !!msg.enabled && !!email };
         }
+        if (a === 'saveGames') db.games = { starRunners: !!msg.starRunners };
         if (a === 'markSent') C.markSent(db, msg.key, now);
         if (a === 'override') C.parentOverride(db, msg.childId || db.activeChildId, msg.what, now, msg.minutes);
         if (a === 'changePin') { const code = await C.setParentPin(db, msg.newPin); await syncBlocking(db); return { ok: true, recoveryCode: code }; }

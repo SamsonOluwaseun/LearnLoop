@@ -31,6 +31,7 @@ WHAT CHILDREN SEE
 • Sessions that always end on time, and finish early once they show they understand
 • Questions read aloud for younger children, using the voices already on the computer
 • Extra practice whenever they like, with an optional "beat your own best" round that is only ever them against their own score
+• Star Runners, a running game: children run, jump and duck in front of the camera to collect stars on a run through London. The camera picture stays on the computer
 
 WHAT THEY LEARN
 • Maths and English that follow the national curriculum in England, from Reception to Year 6
@@ -85,7 +86,10 @@ LearnLoop helps parents turn some of their children's YouTube viewing time into 
 | notifications | Tells the parent when the weekly report is ready. |
 | Host permission *://*.youtube.com/* | Needed to see whether a video is playing, show the countdown, pause the video, and save its position so the child can return to it. LearnLoop does not read video titles, comments or browsing history. |
 
-**Remote code:** No, I am not using remote code. All code is in the package.
+**Remote code:** No, I am not using remote code. All code is in the package, including the WebAssembly body tracking used by Star Runners (from 1.3.0).
+
+**Camera (from 1.3.0):** no manifest permission is needed. Chrome asks the user before the Star Runners page uses the camera. Frames are processed on the device to find body positions and are never stored or transmitted, so no data type is ticked. If the review asks, explain: "The optional Star Runners game uses the webcam on the device to detect jumps, ducks and steps. Video frames are processed locally by a bundled MediaPipe model and are never saved or sent."
+
 
 **Data usage:** tick none of the data types. LearnLoop does not collect or transmit user data. Then tick all three certifications:
 - I do not sell or transfer user data to third parties, outside of the approved use cases

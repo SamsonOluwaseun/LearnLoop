@@ -48,3 +48,10 @@ Please read these before relying on LearnLoop.
 ## Not yet measured
 - Memory and CPU use on the 4 GB test laptop with YouTube playing. See MANUAL-CHECKS.md.
 - Reading voices on the actual laptop.
+
+## Star Runners (from 1.3.0)
+- The body tracking needs the pose model file, added with `scripts/fetch-pose-model.sh`. Without it, only keyboard play works.
+- Camera play has been tested in a browser with a fake camera only. How well it follows real children, in real rooms and light, on the 4 GB laptop, is not yet known.
+- The game counts steps from knee movement. Counts are for fun and are not a fitness measurement.
+- The game's players are separate from LearnLoop's child profiles, and its stars do not affect learning or video time.
+- It is not in the Android app.

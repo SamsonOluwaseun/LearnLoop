@@ -24,5 +24,8 @@
   document.getElementById('open').onclick = () => chrome.runtime.openOptionsPage();
   // Practice is for the child who is using LearnLoop now. It never adds or uses video time.
   const p = document.getElementById('practise');
+  // Star Runners is a moving game. It never adds or uses video time.
+  const g = document.getElementById('game');
+  if (!st.games || st.games.starRunners !== false) { g.hidden = false; g.onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('games/star-runners/index.html') }); window.close(); }; }
   if (st.configured && st.child) { p.hidden = false; p.onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('learn.html?practice=1') }); window.close(); }; }
 })();

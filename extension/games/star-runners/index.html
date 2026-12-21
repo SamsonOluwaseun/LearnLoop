@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Star Runners London</title>
+<style>
+:root{--ink:#23304f;--paper:#fff8e9;--sun:#ffc531;--red:#e8413c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#d7f0fb;color:var(--ink);font-family:ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",Verdana,sans-serif}
+#w,#c{position:fixed;inset:0;width:100%;height:100%;display:block}#c{pointer-events:none}
+video{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+.panel{position:fixed;inset:0;display:none;padding:14px;overflow:auto}.panel.on{display:flex}
+.card{background:var(--paper);border-radius:30px;padding:clamp(14px,2.6vh,28px) clamp(16px,3vw,40px);width:min(1080px,100%);margin:auto;text-align:center;box-shadow:0 10px 0 rgba(35,48,79,.25)}
+.card.slim{width:min(860px,100%)}
+h1{font-size:clamp(28px,5.6vh,50px);line-height:1.05;margin:0 0 .25em}h2{font-size:clamp(24px,4.4vh,38px);margin:0 0 .3em;line-height:1.1}
+p{font-size:18px;line-height:1.4;margin:.35em 0}small{font-size:15px;line-height:1.4;display:block;margin-top:6px}
+.row{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px 0}
+button,input{font:inherit;color:var(--ink)}
+button{border:4px solid var(--ink);background:#fff;border-radius:18px;padding:9px 18px;font-size:19px;cursor:pointer}
+button[aria-pressed=true]{background:var(--sun)}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--red);color:#fff;font-size:26px;padding:13px 32px}
+button.link{border:0;background:none;text-decoration:underline;font-size:16px;padding:6px}
+button:focus-visible,input:focus-visible{outline:5px solid #3b6fe0;outline-offset:2px}
+input{font-size:24px;border:4px solid var(--ink);border-radius:16px;padding:8px 14px;width:260px;background:#fff;text-align:center}
+.grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:10px 0}
+.pl{position:relative;width:158px}
+.pl>button.face{width:100%;padding:6px 6px 10px;border-radius:24px;background:#fff;display:block;font-size:19px;line-height:1.2;overflow:hidden}
+.pl>button.face[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 5px var(--sun)}
+.pl canvas,.res canvas{display:block;margin:0 auto;width:130px;height:140px}
+.pl .nm,.res .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .st{font-size:16px}
+.pl .ed{width:100%;margin-top:6px;font-size:15px;padding:4px;border-width:3px;border-radius:12px}
+.pl.add button.face{height:221px;font-size:20px;border-style:dashed}
+.pl.add span{display:block;font-size:60px;line-height:1}
+.two{display:flex;gap:26px;align-items:center;justify-content:center;flex-wrap:wrap}
+.opts{flex:1 1 480px;max-width:640px}
+.chars{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chars button{padding:2px;border-radius:16px}.chars canvas{width:76px;height:82px;display:block}
+.cols button{width:46px;height:46px;border-radius:50%;padding:0}.cols button[aria-pressed=true]{box-shadow:0 0 0 4px var(--paper),0 0 0 9px var(--ink)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+.shop button{padding:4px 4px 8px;font-size:16px;line-height:1.25}.shop canvas{width:104px;height:104px;display:block;margin:0 auto}
+.shop button[aria-disabled=true]{opacity:.55}
+.res{background:#fff;border-radius:26px;padding:12px 20px 16px;min-width:300px;flex:1 1 300px;max-width:440px;border:6px solid var(--k,#ccc)}
+.res .nm{font-size:28px}.res .n{font-size:clamp(46px,9vh,76px);line-height:1.1;display:block}
+.bar{height:26px;border-radius:13px;background:#e4dcc9;overflow:hidden;margin:8px 0 4px;position:relative}.bar i{position:absolute;inset:0 auto 0 0;background:var(--sun);border-radius:13px}
+.aw .res{min-width:210px;flex:0 1 230px;padding:10px 12px}.aw .nm{font-size:21px}.aw .ti{font-size:20px;display:block;margin-top:2px}
+.err{color:#a3270f;font-size:18px;margin:4px 0}
+#exit{position:fixed;top:10px;right:10px;display:none;z-index:3;font-size:16px;padding:7px 14px;border-width:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="w"></canvas><canvas id="c"></canvas><video id="v" playsinline muted></video><button id="exit">Stop</button>
+
+<section class="panel on" id="home"><div class="card">
+ <h1>Star Runners London</h1><p id="tip"></p>
+ <div class="grid" id="roster"></div>
+ <p class="err" id="err" role="alert"></p>
+ <div class="row"><button class="go" id="play">Play</button><button id="tourBtn" style="font-size:24px;padding:13px 24px">Tournament</button></div>
+ <div class="row" style="margin:4px 0"><button id="xmas">Christmas</button><button id="music">Music</button><button class="link" id="keys">Try it with the keyboard</button></div>
+ <small>Grown-ups: clear a 2m space for one player, 3m wide for two. The camera picture stays on this computer and is never saved or sent.</small>
+ <small>Part of LearnLoop · Powered by Samlytics Data Services</small>
+</div></section>
+
+<section class="panel" id="edit"><div class="card"><div class="two">
+ <div><canvas id="edBig" width="460" height="540" style="width:230px;height:270px"></canvas><div id="edInfo" style="font-size:18px;line-height:1.5"></div></div>
+ <div class="opts"><input id="edName" maxlength="12" placeholder="Name" aria-label="Name" autocomplete="off">
+  <div class="row chars" id="edChars"></div><div class="row cols" id="edCols"></div><div class="row" id="edLevel"></div></div></div>
+ <div class="row"><button class="go" id="edDone">Done</button><button id="edShop">Shop</button><button class="link" id="edDel">Remove player</button></div>
+</div></section>
+
+<section class="panel" id="shop"><div class="card"><div class="two">
+ <div><h2 id="shName"></h2><canvas id="shBig" width="460" height="540" style="width:230px;height:270px"></canvas><div id="shStars" style="font-size:30px"></div><div id="shMsg" style="font-size:17px;max-width:230px;margin:auto" role="status"></div></div>
+ <div class="opts"><div class="shop" id="shItems"></div></div></div>
+ <div class="row"><button class="go" id="shDone">Done</button></div>
+</div></section>
+
+<section class="panel" id="tour"><div class="card"><h2>Who is in the tournament?</h2><div class="grid" id="tRoster"></div>
+ <div class="row" id="tRounds"></div><div class="row"><button id="tFinal"></button></div><p id="tInfo"></p>
+ <div class="row"><button class="go" id="tStart">Start</button><button id="tKeys" class="link">Start with the keyboard</button><button id="tBack">Back</button></div></div></section>
+
+<section class="panel" id="next"><div class="card slim"><p id="nxNo"></p><h2 id="nxTitle"></h2><div class="two" id="nxWho"></div><p id="nxDeck"></p>
+ <p class="err" id="nxErr" role="alert"></p><div class="row"><button class="go" id="nxGo">Go!</button><button id="nxHome">Pause and go home</button></div></div></section>
+
+<section class="panel" id="done"><div class="card slim"><h2 id="dTitle"></h2><div class="two" id="dRes"></div><p id="dMsg"></p><p id="dAgain" style="font-size:22px"></p>
+ <div class="row"><button class="go" id="dGo"></button><button id="dHome">Home</button></div></div></section>
+
+<section class="panel" id="off"><div class="card slim"><h2>Star Runners is turned off</h2><p>A grown-up can turn it on in LearnLoop parent settings, under Data and PIN.</p></div></section>
+
+<section class="panel" id="awards"><div class="card"><h1 id="aTitle"></h1><div class="two aw" id="aRes"></div><div class="row"><button class="go" id="aHome">Finish</button></div></div></section>
+
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body></html>

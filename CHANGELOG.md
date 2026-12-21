@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0 (not released yet)
+
+Added
+- **Star Runners London**, a running game for the whole family. Children run on the spot, jump, duck and step to the side in front of the laptop camera to collect stars on a 3D run through London. One or two players, a tournament mode with awards, a star shop for outfits, and a keyboard mode. Open it from the LearnLoop button in Chrome's toolbar, or from the "That's all the video for today" screen. It never adds or uses video time.
+- **Parent switch** in **Data and PIN** to hide Star Runners. **Delete everything** now also deletes the game's players and stars.
+- `tests/e2e/run_game.py`: 17 browser checks for the game and its LearnLoop links.
+
+Changed
+- The game's body tracking (MediaPipe) and 3D drawing (three.js) are packed inside the extension instead of being downloaded, so the camera picture never leaves the laptop and the Chrome Web Store's rule against remote code is met. This adds about 11 MB to the extension, or about 16 MB once the pose model is added.
+- The manifest allows WebAssembly on LearnLoop's own pages (`'wasm-unsafe-eval'`), which the body tracking needs. No new permissions.
+
+Still to do before release
+- Add the pose model file with `bash scripts/fetch-pose-model.sh`. Until then the game works with the keyboard only and says the body tracking file is missing.
+- Try camera play with the children and on the 4 GB laptop (see docs/MANUAL-CHECKS.md, checks 34 to 40).
+
 ## 1.2.0 (9 October 2026)
 
 Added

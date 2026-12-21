@@ -39,6 +39,13 @@ Before you start, set the rule to 1 minute of video and 1 to 2 minutes of learni
 | 31 | Allow LearnLoop in Incognito, open YouTube in Incognito | Time is counted. The Close the gaps warning disappears | |
 | 32 | Run close-the-gaps.reg, restart Chrome, open chrome://policy | Incognito, Guest mode and Add person are off. Run the undo file afterwards | |
 | 33 | Load LearnLoop in Microsoft Edge and repeat checks 1 to 10 | Same behaviour as Chrome | |
+| 34 | Star Runners: toolbar button > Star Runners > Play, allow the camera | Chrome asks once. The ready screen shows the camera picture with dots on the body | |
+| 35 | One child stands back with knees showing, hands up | Countdown starts, then the race | |
+| 36 | Jump, duck, step left and right, run on the spot | Each move shows in the game within about a second. Running on the spot speeds up the runner | |
+| 37 | Two children side by side | Left child is player 1, right child is player 2. Parents watching from behind are ignored | |
+| 38 | Turn the laptop camera light off by closing the game tab | Camera light goes off | |
+| 39 | Parent turns Star Runners off in Data and PIN | Button gone from the toolbar menu and the end-of-day screen | |
+| 40 | Memory and smoothness during a race on the 4 GB laptop | Note Chrome Task Manager memory and whether the run looks smooth | |
 
 ## Measuring memory on the 4 GB laptop
 

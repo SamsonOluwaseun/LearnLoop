@@ -16,7 +16,7 @@
   function emptyDb() {
     return { schema: SCHEMA, parent: null, children: [], activeChildId: null, runtime: {}, revision: {}, skills: {},
       sessions: [], activity: {}, overrides: [], monitoringPausedUntil: 0,
-      weekly: { email: '', day: 0, enabled: false }, outbox: [], lastBeat: null, createdAt: 0 };
+      weekly: { email: '', day: 0, enabled: false }, outbox: [], lastBeat: null, createdAt: 0, games: { starRunners: true } };
   }
 
   const CUR = () => root.LLCurriculum || require('./curriculum.js');

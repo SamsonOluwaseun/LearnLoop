@@ -473,6 +473,9 @@
       <div class="panel"><h3>What LearnLoop keeps</h3>
         <p style="margin:0">Names, starting levels and optional birthdays you enter. Minutes of measured video per day. Learning results per skill. Overrides. All of it stays in Chrome on this laptop.</p>
         <p style="margin:0">It does not keep video titles, browsing history, screenshots, keystrokes or voice recordings. Nothing is sent anywhere.</p></div>
+      <div class="panel"><h3>Star Runners, the running game</h3>
+        <p style="margin:0">Children run, jump and duck in front of the laptop camera to collect stars. The camera picture is read on this laptop to follow their movements. It is never saved or sent, and nothing is downloaded. The game keeps its own players and stars in Chrome on this laptop. It never adds or uses video time.</p>
+        <div class="checks" style="margin-top:8px"><label><input type="checkbox" id="srOn" ${db.games && db.games.starRunners === false ? '' : 'checked'}> Show Star Runners in the LearnLoop button and on the end-of-day screen</label></div></div>
       <div class="panel"><h3>Delete data</h3>
         <div class="actions">${db.children.map(c => `<button class="btn small ghost" data-del="${esc(c.id)}">Delete ${esc(c.name)}'s history</button>`).join('')}<button class="btn small ghost" id="all">Delete everything except the PIN</button></div>
         <div id="confirm"></div></div>
@@ -481,7 +484,8 @@
     const ask = (text, fn) => { $('confirm').innerHTML = `<div class="confirm"><b>${esc(text)}</b><span class="note">This cannot be undone.</span><div class="actions"><button class="btn small" id="yes">Delete</button><button class="btn small ghost" id="no">Keep it</button></div></div>`;
       $('yes').onclick = async () => { await fn(); showPrivacy(); }; $('no').onclick = () => { $('confirm').innerHTML = ''; }; };
     main.querySelectorAll('[data-del]').forEach(b => b.onclick = () => ask(`Delete all of ${db.children.find(c => c.id === b.dataset.del).name}'s learning and video history?`, () => parent('deleteChildData', { childId: b.dataset.del })));
-    $('all').onclick = () => ask('Delete every child profile and all history?', () => parent('deleteEverything'));
+    $('all').onclick = () => ask('Delete every child profile and all history, including Star Runners players and stars?', async () => { try { localStorage.removeItem('star-runners-2'); } catch (e) {} await parent('deleteEverything'); });
+    $('srOn').onchange = async e => { await parent('saveGames', { starRunners: e.target.checked }); };
     $('cp').onclick = async () => {
       const v = $('np').value; if (!C.validPin(v)) { $('err').textContent = 'Use 4 to 8 digits.'; return; }
       const res = await parent('changePin', { newPin: v }); if (!res.ok) { $('err').textContent = 'Could not change the PIN.'; return; }

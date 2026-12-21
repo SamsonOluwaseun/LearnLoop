@@ -94,6 +94,12 @@ Press **Save** when you're done. Levels still move up and down from your child's
 
 Click the LearnLoop button in Chrome's toolbar and choose **Practise (no video needed)**. The child picks a subject. Tick **Beat your own best** for a 10-question round. You can set the longest practice session in **Children and rules** (15 minutes by default). Each child's best appears in the **Report**.
 
+### Star Runners, the running game
+
+Click the LearnLoop button in Chrome's toolbar and choose **Star Runners: a running game**. It also appears on the "That's all the video for today" screen. Children run on the spot, jump, duck and step left or right in front of the laptop camera to collect stars on a run through London. One or two players can play, there is a tournament with awards for the whole family, and stars buy outfits in the shop. **Try it with the keyboard** works without a camera.
+
+Clear a space about 2 metres deep for one player and 3 metres wide for two. The camera picture is read on the laptop to follow the children's movements. It is never saved or sent. The game never adds or uses video time. To hide it, open **Data and PIN** in parent settings.
+
 ### Check the reading voice
 
 LearnLoop uses Windows' own voices, so it works offline. To check or add a British English voice, open **Settings > Time & language > Speech** and look under **Manage voices**. Then open a learning session for the younger child and press 🔊.
@@ -196,6 +202,12 @@ node --test tests/*.test.js
 
 # end-to-end test of the real extension in Chromium against a local stand-in video page
 pip install playwright && python3 tests/e2e/run_e2e.py
+
+# Star Runners in the real extension, with a fake camera
+python3 tests/e2e/run_game.py
+
+# add the pose model Star Runners needs for camera play (about 5.5 MB, Apache-2.0)
+bash scripts/fetch-pose-model.sh
 
 # the phone app's screens at phone size, with a stand-in for Android
 python3 tests/mobile/run_mobile_web.py
